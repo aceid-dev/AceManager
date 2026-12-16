@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 import re
 import sys
 from pathlib import Path
@@ -10,6 +9,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from src.config import resolve_config_file
 from src.functions import clear_screen, log_error, log_info, log_step, log_success, log_warning
 
 
@@ -30,36 +30,6 @@ def write_log_success(message: str) -> None:
 
 
 LISTS = ["lista_acestream", "lista_Icastresana", "lista_ramses"]
-
-
-def resolve_script_base() -> Path:
-    if getattr(sys, "frozen", False):
-        return Path(sys.executable).resolve().parent
-
-    if "__file__" in globals():
-        return Path(__file__).resolve().parent
-
-    return Path.cwd()
-
-
-def resolve_config_file() -> Path:
-    script_base = resolve_script_base()
-    appdata = os.environ.get("APPDATA", "")
-
-    candidates = [
-        script_base / "config.ini",
-        Path(appdata) / "ACEStream" / "config.ini",
-        Path(appdata) / "ACEStream" / "manager" / "config.ini",
-        REPO_ROOT / "config.ini",
-    ]
-
-    for candidate in candidates:
-        if candidate.exists():
-            return candidate
-
-    return candidates[0]
-
-
 CONFIG_FILE = resolve_config_file()
 
 
@@ -69,27 +39,14 @@ def read_config_text() -> str:
 
 def get_current_list_value() -> str | None:
     content = read_config_text()
-    lista_match = re.search(r"^\s*lista\s*=\s*(.+)", content, flags=re.MULTILINE)
-    if not lista_match:
-        return None
-
-    current_value = lista_match.group(1).strip()
-    if not current_value:
-        return None
-
-    return current_value
+    match = re.search(r"^\s*lista\s*=\s*(.+)", content, flags=re.MULTILINE)
+    return match.group(1).strip() if match and match.group(1).strip() else None
 
 
 def resolve_known_list(value: str | None) -> str | None:
     if not value:
         return None
-
-    value_normalized = value.casefold()
-    for known_list in LISTS:
-        if known_list.casefold() == value_normalized:
-            return known_list
-
-    return None
+    return next((item for item in LISTS if item.casefold() == value.casefold()), None)
 
 
 def build_available_list_changes() -> tuple[str | None, dict[str, str]]:
@@ -97,42 +54,36 @@ def build_available_list_changes() -> tuple[str | None, dict[str, str]]:
     source = resolve_known_list(current_list)
     if not source:
         return current_list, {}
-
     destinations = [item for item in LISTS if item != source]
-    options = {str(index): destination for index, destination in enumerate(destinations, start=1)}
-    return source, options
+    return source, {str(index): item for index, item in enumerate(destinations, start=1)}
 
 
 def show_current_config() -> None:
     if not CONFIG_FILE.exists():
         write_log_error(f"Archivo NO ENCONTRADO: {CONFIG_FILE}")
         return
-
     content = read_config_text()
-    dominio_match = re.search(r"^\s*dominio\s*=\s*(.+)", content, flags=re.MULTILINE)
+    domain_match = re.search(r"^\s*dominio\s*=\s*(.*)", content, flags=re.MULTILINE)
     current_list = get_current_list_value()
-
-    if dominio_match:
-        write_log_info(f"Dominio actual: {dominio_match.group(1).strip()}")
+    if domain_match:
+        write_log_info(f"Dominio actual: {domain_match.group(1).strip()}")
     else:
-        write_log_warning("No se encontro clave 'dominio'.")
-
+        write_log_warning("No se encontró clave 'dominio'.")
     if current_list:
         write_log_info(f"Lista actual:   {current_list}")
     else:
-        write_log_warning("No se encontro clave 'lista'.")
+        write_log_warning("No se encontró clave 'lista'.")
 
 
 def update_ini_key(key: str, value: str) -> None:
     content = read_config_text()
-    pattern = re.compile(rf"^\s*{re.escape(key)}\s*=\s*.+", flags=re.MULTILINE)
-
+    pattern = re.compile(rf"^\s*{re.escape(key)}\s*=.*$", flags=re.MULTILINE)
+    replacement = f"{key} = {value}"
     if pattern.search(content):
-        new_content = pattern.sub(f"{key} = {value}", content, count=1)
+        new_content = pattern.sub(lambda _: replacement, content, count=1)
     else:
-        new_content = content.rstrip() + f"\n{key} = {value}\n"
-        write_log_warning(f"Clave '{key}' no existia. Se ha anadido al final.")
-
+        new_content = content.rstrip() + f"\n{replacement}\n"
+        write_log_warning(f"Clave '{key}' no existía. Se ha añadido al final.")
     if content != new_content:
         CONFIG_FILE.write_text(new_content, encoding="ascii", errors="ignore")
         write_log_success(f"Actualizado: {key} = {value}")
@@ -148,35 +99,30 @@ def split_list_url(url: str) -> tuple[str, str]:
     parsed = urlparse(url)
     if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc:
         raise ValueError("La URL debe empezar por http:// o https:// e incluir un servidor")
-
-    directory, _, file_name = parsed.path.rpartition("/")
+    _, _, file_name = parsed.path.rpartition("/")
     if not file_name.strip():
-        raise ValueError("La URL no termina con un nombre de archivo valido.")
-
-    directory = "/".join(part for part in directory.split("/") if part)
+        raise ValueError("La URL no termina con un nombre de archivo válido.")
+    directory = "/".join(part for part in parsed.path.rpartition("/")[0].split("/") if part)
     base_url = f"{parsed.scheme}://{parsed.netloc}"
-    return (f"{base_url}/{directory}" if directory else base_url), file_name.strip()
+    domain = f"{base_url}/{directory}" if directory else base_url
+    if parsed.query:
+        file_name = f"{file_name}?{parsed.query}"
+    return domain, file_name.strip()
 
 
 def set_replacement_automatic() -> None:
     while True:
-        raw_value = input(
-            "\nIntroduce la URL completa de la lista (ej: https://servidor.com/ruta/lista.m3u): "
-        ).strip()
-
+        raw_value = input("\nIntroduce la URL completa de la lista (ej: https://servidor.com/ruta/lista.m3u): ").strip()
         if not raw_value:
-            write_log_error("No puedes dejarlo vacio.")
+            write_log_error("No puedes dejarlo vacío.")
             continue
-
         try:
             base_url, file_name = split_list_url(raw_value)
         except ValueError as error:
             write_log_error(str(error))
             continue
-
         update_ini_key("dominio", base_url)
         update_ini_key("lista", file_name)
-
         print()
         write_log_success("URL aplicada correctamente.")
         write_log_info(f"   dominio = {base_url}")
@@ -191,21 +137,16 @@ def show_menu() -> dict[str, str]:
     print()
     log_step("Cambiar lista de canales")
     print("-----------------------------------")
-
     source, available_changes = build_available_list_changes()
     if available_changes:
         for option, destination in available_changes.items():
             print(f"{option}. '{source}' -> '{destination}'")
+    elif source:
+        write_log_warning(f"No hay cambios rápidos disponibles para '{source}'.")
     else:
-        if source:
-            write_log_warning(f"No hay cambios rapidos disponibles para '{source}'.")
-        else:
-            write_log_warning("No hay cambios rapidos disponibles para la lista actual.")
-            write_log_info("Usa la opcion 7 para introducir una URL completa.")
-
-    print()
-    print("7. Introducir nueva URL completa")
-    print("0. Salir")
+        write_log_warning("No hay cambios rápidos disponibles para la lista actual.")
+        write_log_info("Usa la opción 7 para introducir una URL completa.")
+    print("\n7. Introducir nueva URL completa\n0. Salir")
     print("-----------------------------------")
     return available_changes
 
@@ -215,16 +156,13 @@ def invoke_choice_handler(choice: str, available_changes: dict[str, str]) -> boo
     if destination:
         set_list_change(destination)
         return True
-
     if choice == "7":
         set_replacement_automatic()
         return True
-
     if choice == "0":
         write_log_info("Saliendo...")
         return False
-
-    write_log_warning("Opcion invalida.")
+    write_log_warning("Opción inválida.")
     input("Pulsa Enter para continuar...")
     return True
 
@@ -234,13 +172,11 @@ def main() -> int:
         write_log_error(f"El archivo '{CONFIG_FILE}' no existe.")
         input("Pulsa Enter para salir...")
         return 1
-
     keep_running = True
     while keep_running:
         available_changes = show_menu()
-        choice = input("\nElige una opcion: ").strip()
+        choice = input("\nElige una opción: ").strip()
         keep_running = invoke_choice_handler(choice, available_changes)
-
     return 0
 
 

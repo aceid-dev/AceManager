@@ -37,24 +37,26 @@ def main(page: ft.Page) -> None:
 
     def set_busy(busy: bool) -> None:
         progress.visible = busy
-        for button in buttons:
-            button.disabled = busy
+        for control in buttons:
+            control.disabled = busy
         page.update()
 
-    def button(text: str, action, *fields, kind=ft.FilledButton):
+    def button(text: str, action, *fields, show_failure: bool = True, kind=ft.FilledButton):
         async def on_click(_):
             set_busy(True)
             try:
-                values = [f if isinstance(f, str) else f.value or "" for f in fields]
+                values = [field if isinstance(field, str) else field.value or "" for field in fields]
                 ok, output = await asyncio.to_thread(service.run_captured, action, *values)
                 if output:
                     log.controls.append(ft.Text(output, selectable=True))
                     del log.controls[:-200]
                 refresh()
                 reload_config()
-                if ok is False:
+                if ok is False and show_failure:
                     message = output.splitlines()[-1] if output else "La operación falló"
                     page.show_dialog(ft.SnackBar(ft.Text(message)))
+                elif action is service.is_running:
+                    log.controls.append(ft.Text("Estado consultado: motor en ejecución" if ok else "Estado consultado: motor detenido"))
             finally:
                 set_busy(False)
 
@@ -75,7 +77,7 @@ def main(page: ft.Page) -> None:
             ft.Row([
                 button("Iniciar", service.start),
                 button("Detener", service.stop, kind=ft.OutlinedButton),
-                button("Comprobar", service.is_running, kind=ft.TextButton),
+                button("Comprobar", service.is_running, show_failure=False, kind=ft.TextButton),
             ], wrap=True),
             ft.Divider(),
             ace_id,
@@ -121,12 +123,7 @@ def main(page: ft.Page) -> None:
     page.add(ft.Row([
         rail,
         ft.VerticalDivider(width=1),
-        ft.Column([
-            progress,
-            content,
-            ft.Text("Registro de actividad"),
-            log,
-        ], expand=True, spacing=16),
+        ft.Column([progress, content, ft.Text("Registro de actividad"), log], expand=True, spacing=16),
     ], expand=True))
 
 
