@@ -1,6 +1,6 @@
 # Guía de Build (Python + PyInstaller + Flet)
 
-Esta guía explica cómo generar los ejecutables de consola y la nueva aplicación gráfica:
+Esta guía explica cómo generar los ejecutables de consola y la aplicación gráfica:
 
 - `AceManager.exe` (consola)
 - `AceManagerGUI.exe` (interfaz Flet)
@@ -56,10 +56,10 @@ python scripts/build/build.py --targets AceManagerGUI
 python scripts/build/build.py --targets AceManager AceManagerGUI --skip-package
 
 # Build completo con versión explícita
-python scripts/build/build.py --app-version 1.2.3.0
+python scripts/build/build.py --app-version 1.2.3
 ```
 
-Los objetivos disponibles son `AceManager`, `AceManagerGUI`, `ListaAceStream`, `Installer` y `Fix`.
+Los objetivos disponibles son `AceManager`, `AceManagerGUI`, `ListaAceStream`, `Installer` y `Fix`. El argumento de versión acepta SemVer (`A.B.C`) o cuatro componentes numéricos (`A.B.C.D`); los sufijos prerelease se conservan en los metadatos de texto y se convierten a `.0` en la versión numérica del recurso PE de Windows.
 
 ## Configuración y datos de usuario
 
@@ -69,11 +69,11 @@ Si `lista` contiene una URL HTTP(S) absoluta, `dominio` puede permanecer vacío.
 
 ## Artefactos de distribución
 
-- `AceManager.zip`: paquete de las herramientas tradicionales.
-- `AceManagerGUI.zip`: paquete de la aplicación gráfica.
+- `AceManager.zip`: paquete principal con las herramientas tradicionales y `AceManagerGUI.exe`.
+- `AceManagerGUI.zip`: paquete ligero que contiene la GUI y `config.ini`.
 - `Installer.exe`: instalador independiente.
 
-La GUI todavía no se integra en el instalador tradicional; se distribuye como artefacto separado.
+La GUI todavía no se integra en el instalador tradicional; se distribuye también como ejecutable dentro de ambos ZIP.
 
 ## CI/CD y release
 
@@ -81,5 +81,7 @@ La GUI todavía no se integra en el instalador tradicional; se distribuye como a
 - Herramienta de build: `scripts/build/build.py`
 - Configuración de objetivos: `scripts/build/config.py`
 - Semantic Release: `.releaserc.json`
+
+El push a `python` genera releases estables. El push a `feat/fleet-gui` genera versiones prerelease con canal `rc` (por ejemplo, `1.0.0-rc.1`). Ambos flujos ejecutan tests, compilan en Windows, actualizan `CHANGELOG.md` y adjuntan los ZIP y el instalador al GitHub Release. Los commits de changelog llevan `[skip ci]` para evitar ejecuciones recursivas.
 
 Consulta también [INSTALLER.md](INSTALLER.md) y [FIXCONFIG.md](FIXCONFIG.md).
