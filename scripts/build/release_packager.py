@@ -8,6 +8,7 @@ from pathlib import Path
 from build.config import (
     ACE_MANAGER_ZIP_ASSET,
     DEFAULT_CONFIG,
+    GUI_ZIP_ASSET,
     RELEASE_STANDALONE_ASSETS,
     REPO_ROOT,
 )
@@ -51,7 +52,7 @@ def package_release(app_version: str) -> Path:
 
     config_path = ensure_config_ini()
 
-    for file_name in (*RELEASE_STANDALONE_ASSETS, "AceManager.exe", "ListaAceStream.exe", "Fix.exe"):
+    for file_name in (*RELEASE_STANDALONE_ASSETS, "AceManager.exe", "ListaAceStream.exe", "Fix.exe", "AceManagerGUI.exe"):
         source = REPO_ROOT / file_name
         if not source.exists():
             raise FileNotFoundError(f"No se encontro {file_name} para release")
@@ -60,8 +61,17 @@ def package_release(app_version: str) -> Path:
         ACE_MANAGER_ZIP_ASSET,
         [
             ("AceManager.exe", REPO_ROOT / "AceManager.exe"),
+            ("AceManagerGUI.exe", REPO_ROOT / "AceManagerGUI.exe"),
             ("ListaAceStream.exe", REPO_ROOT / "ListaAceStream.exe"),
             ("Fix.exe", REPO_ROOT / "Fix.exe"),
+            ("config.ini", config_path),
+        ],
+    )
+
+    gui_zip_path = _build_zip(
+        GUI_ZIP_ASSET,
+        [
+            ("AceManagerGUI.exe", REPO_ROOT / "AceManagerGUI.exe"),
             ("config.ini", config_path),
         ],
     )
@@ -78,5 +88,6 @@ def package_release(app_version: str) -> Path:
             log(f"   [WARN] No se pudo eliminar artefacto legado: {legacy_artifact.name}")
 
     log(f"   [OK] Paquete ZIP generado: {ace_zip_path.name}")
+    log(f"   [OK] Paquete GUI generado: {gui_zip_path.name}")
     log("   [OK] Assets de release listos: " + ", ".join(RELEASE_STANDALONE_ASSETS))
     return ace_zip_path

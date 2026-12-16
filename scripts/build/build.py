@@ -14,7 +14,7 @@ from build.cli import parse_args
 from build.config import REPO_ROOT, TARGET_SPECS, TARGETS_ALL
 from build.environment import ensure_build_environment
 from build.logging_utils import log
-from build.pyinstaller_runner import run_pyinstaller
+from build.pyinstaller_runner import run_flet_pack, run_pyinstaller
 from build.release_packager import package_release
 from build.targets import normalize_targets
 from build.versioning import parse_version
@@ -53,15 +53,18 @@ def main() -> int:
 
         for target in sorted(selected_targets):
             spec = TARGET_SPECS[target]
-            run_pyinstaller(
-                python_executable=build_python,
-                entry_script=spec["entry_script"],
-                output_name=spec["output_name"],
-                icon_path=spec["icon_path"],
-                product_title=spec["product_title"],
-                app_version=args.app_version,
-                windowed=spec["windowed"],
-            )
+            options = {
+                "python_executable": build_python,
+                "entry_script": spec["entry_script"],
+                "output_name": spec["output_name"],
+                "icon_path": spec["icon_path"],
+                "product_title": spec["product_title"],
+                "app_version": args.app_version,
+            }
+            if spec.get("flet"):
+                run_flet_pack(**options)
+            else:
+                run_pyinstaller(**options, windowed=spec["windowed"])
 
         if should_package:
             package_release(args.app_version)

@@ -6,11 +6,20 @@ from build.config import PYI_ROOT
 
 
 def parse_version(version: str) -> tuple[int, int, int, int]:
-    parts = version.split(".")
-    if len(parts) != 4:
-        raise ValueError("La version debe tener formato A.B.C.D")
+    # Windows PE resources require four numeric components. Semantic versions
+    # (including prerelease suffixes) are retained in the string metadata.
+    numeric_version = version.split("+", 1)[0].split("-", 1)[0]
+    parts = numeric_version.split(".")
+    if len(parts) == 3:
+        parts.append("0")
+    elif len(parts) != 4:
+        raise ValueError("La version debe tener formato SemVer A.B.C o A.B.C.D")
 
-    numbers = tuple(int(part) for part in parts)
+    try:
+        numbers = tuple(int(part) for part in parts)
+    except ValueError as error:
+        raise ValueError("La version debe contener componentes numericos") from error
+
     if any(number < 0 for number in numbers):
         raise ValueError("La version no puede tener valores negativos")
 
