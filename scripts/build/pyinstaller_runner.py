@@ -6,7 +6,7 @@ from pathlib import Path
 
 from build.config import PYI_ROOT, REPO_ROOT
 from build.logging_utils import log
-from build.versioning import build_version_file
+from build.versioning import build_version_file, parse_version
 
 
 def run_pyinstaller(
@@ -82,6 +82,7 @@ def run_flet_pack(
     app_version: str,
 ) -> None:
     log(f"\\n>> Preparando: {output_name}.exe (flet pack)")
+    windows_version = ".".join(str(part) for part in parse_version(app_version))
     # flet pack borra "build" y distpath: se aisla para no tocar el repositorio.
     work_path = PYI_ROOT / "flet" / output_name
     dist_path = work_path / "dist"
@@ -95,8 +96,8 @@ def run_flet_pack(
             "--distpath", str(dist_path),
             "--icon", str(icon_path),
             "--product-name", product_title,
-            "--file-version", app_version,
-            "--product-version", app_version,
+            "--file-version", windows_version,
+            "--product-version", windows_version,
             f"--pyinstaller-build-args=--paths={REPO_ROOT}",
         ],
         check=True,
