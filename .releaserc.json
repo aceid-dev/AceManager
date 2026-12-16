@@ -1,5 +1,11 @@
 {
-  "branches": ["python"],
+  "branches": [
+    "python",
+    {
+      "name": "feat/fleet-gui",
+      "prerelease": "rc"
+    }
+  ],
   "plugins": [
     "@semantic-release/commit-analyzer",
     [
@@ -58,9 +64,23 @@
       }
     ],
     [
+      "@semantic-release/changelog",
+      {
+        "changelogFile": "CHANGELOG.md",
+        "changelogTitle": "# Changelog"
+      }
+    ],
+    [
       "@semantic-release/exec",
       {
-        "prepareCmd": "python ./scripts/build/build.py --app-version ${nextRelease.version}.0"
+        "prepareCmd": "python ./scripts/build/build.py --app-version ${nextRelease.version}"
+      }
+    ],
+    [
+      "@semantic-release/git",
+      {
+        "assets": ["CHANGELOG.md"],
+        "message": "chore(release): ${nextRelease.version} [skip ci]"
       }
     ],
     [
