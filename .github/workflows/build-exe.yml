@@ -2,6 +2,9 @@ name: Build & Release AceManager
 
 on:
   push:
+    branches:
+      - python
+      - feat/fleet-gui
     paths:
       - 'src/**'
       - 'scripts/**'
@@ -15,7 +18,11 @@ on:
       - 'pytest.ini'
       - '.github/workflows/**'
       - '.releaserc.json'
+      - 'docs/**'
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   release:
@@ -42,9 +49,10 @@ jobs:
       - name: Semantic Release
         uses: cycjimmy/semantic-release-action@v8
         with:
-          branches: python
           extra_plugins: |
             @semantic-release/exec
+            @semantic-release/changelog
+            @semantic-release/git
             conventional-changelog-conventionalcommits
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
