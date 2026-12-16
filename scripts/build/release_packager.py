@@ -8,6 +8,7 @@ from pathlib import Path
 from build.config import (
     ACE_MANAGER_ZIP_ASSET,
     DEFAULT_CONFIG,
+    GUI_ZIP_ASSET,
     RELEASE_STANDALONE_ASSETS,
     REPO_ROOT,
 )
@@ -51,7 +52,7 @@ def package_release(app_version: str) -> Path:
 
     config_path = ensure_config_ini()
 
-    for file_name in (*RELEASE_STANDALONE_ASSETS, "AceManager.exe", "ListaAceStream.exe", "Fix.exe"):
+    for file_name in (*RELEASE_STANDALONE_ASSETS, "AceManager.exe", "ListaAceStream.exe", "Fix.exe", "AceManagerGUI.exe"):
         source = REPO_ROOT / file_name
         if not source.exists():
             raise FileNotFoundError(f"No se encontro {file_name} para release")
@@ -62,6 +63,14 @@ def package_release(app_version: str) -> Path:
             ("AceManager.exe", REPO_ROOT / "AceManager.exe"),
             ("ListaAceStream.exe", REPO_ROOT / "ListaAceStream.exe"),
             ("Fix.exe", REPO_ROOT / "Fix.exe"),
+            ("config.ini", config_path),
+        ],
+    )
+
+    _build_zip(
+        GUI_ZIP_ASSET,
+        [
+            ("AceManagerGUI.exe", REPO_ROOT / "AceManagerGUI.exe"),
             ("config.ini", config_path),
         ],
     )

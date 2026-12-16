@@ -143,6 +143,21 @@ def set_list_change(destination: str) -> None:
     input("\nPulsa Enter para continuar...")
 
 
+def split_list_url(url: str) -> tuple[str, str]:
+    """Separa una URL de lista en (dominio, nombre de archivo)."""
+    parsed = urlparse(url)
+    if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc:
+        raise ValueError("La URL debe empezar por http:// o https:// e incluir un servidor")
+
+    directory, _, file_name = parsed.path.rpartition("/")
+    if not file_name.strip():
+        raise ValueError("La URL no termina con un nombre de archivo valido.")
+
+    directory = "/".join(part for part in directory.split("/") if part)
+    base_url = f"{parsed.scheme}://{parsed.netloc}"
+    return (f"{base_url}/{directory}" if directory else base_url), file_name.strip()
+
+
 def set_replacement_automatic() -> None:
     while True:
         raw_value = input(
@@ -153,30 +168,11 @@ def set_replacement_automatic() -> None:
             write_log_error("No puedes dejarlo vacio.")
             continue
 
-        if not re.match(r"^https?://", raw_value, flags=re.IGNORECASE):
-            write_log_error("La URL debe empezar por http:// o https://")
+        try:
+            base_url, file_name = split_list_url(raw_value)
+        except ValueError as error:
+            write_log_error(str(error))
             continue
-
-        parsed = urlparse(raw_value)
-        if not parsed.scheme or not parsed.netloc:
-            write_log_error("URL invalida.")
-            continue
-
-        base_url = f"{parsed.scheme}://{parsed.netloc}"
-
-        normalized_path = parsed.path or ""
-        if normalized_path.endswith("/"):
-            write_log_error("La URL no termina con un nombre de archivo valido.")
-            continue
-
-        file_name = normalized_path.split("/")[-1].strip()
-        if not file_name:
-            write_log_error("La URL no termina con un nombre de archivo valido.")
-            continue
-
-        directory = "/".join(part for part in normalized_path.split("/")[:-1] if part)
-        if directory:
-            base_url = f"{base_url}/{directory}"
 
         update_ini_key("dominio", base_url)
         update_ini_key("lista", file_name)

@@ -11,6 +11,7 @@ on:
       - '.pyinstaller/**'
       - 'config.ini'
       - 'requirements-build.txt'
+      - 'requirements-gui.txt'
       - 'requirements-test.txt'
       - 'pytest.ini'
       - '.github/workflows/**'

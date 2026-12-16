@@ -28,6 +28,13 @@ def main(page: ft.Page) -> None:
         status.value = "Motor en ejecución" if running else "Motor detenido"
         status.color = ft.Colors.GREEN if running else ft.Colors.OUTLINE
 
+    def reload_config() -> None:
+        nonlocal loaded
+        current = service.read_config()
+        if current != loaded:
+            loaded = current
+            domain_field.value, list_field.value = current
+
     def set_busy(busy: bool) -> None:
         progress.visible = busy
         for button in buttons:
@@ -38,12 +45,13 @@ def main(page: ft.Page) -> None:
         async def on_click(_):
             set_busy(True)
             try:
-                values = [field.value or "" for field in fields]
+                values = [f if isinstance(f, str) else f.value or "" for f in fields]
                 ok, output = await asyncio.to_thread(service.run_captured, action, *values)
                 if output:
                     log.controls.append(ft.Text(output, selectable=True))
                     del log.controls[:-200]
                 refresh()
+                reload_config()
                 if ok is False:
                     message = output.splitlines()[-1] if output else "La operación falló"
                     page.show_dialog(ft.SnackBar(ft.Text(message)))
@@ -54,7 +62,9 @@ def main(page: ft.Page) -> None:
         buttons.append(control)
         return control
 
-    domain, name = service.read_config()
+    loaded = service.read_config()
+    domain, name = loaded
+    url_field = ft.TextField(label="URL completa de la lista")
     ace_id = ft.TextField(label="ID o URL de Ace Stream")
     domain_field = ft.TextField(label="Dominio", value=domain)
     list_field = ft.TextField(label="Nombre o URL de la lista", value=name)
@@ -80,9 +90,17 @@ def main(page: ft.Page) -> None:
             domain_field,
             list_field,
             button("Guardar cambios", service.save_config, domain_field, list_field),
+            ft.Divider(),
+            ft.Text("Reparar configuración", size=20),
+            ft.Row([
+                button(f"Usar {item}", service.use_list, item, kind=ft.OutlinedButton)
+                for item in service.KNOWN_LISTS
+            ], wrap=True),
+            url_field,
+            button("Aplicar URL", service.apply_url, url_field),
         ],
     ]
-    content = ft.Column(views[0], spacing=16)
+    content = ft.Column(views[0], spacing=16, scroll=ft.ScrollMode.AUTO, expand=2)
 
     def navigate(event) -> None:
         content.controls = views[event.control.selected_index]

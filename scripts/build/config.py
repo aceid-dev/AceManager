@@ -7,9 +7,10 @@ PYI_ROOT = REPO_ROOT / ".pyinstaller"
 BUILD_VENV = REPO_ROOT / ".venv-build"
 REQUIREMENTS_BUILD = REPO_ROOT / "requirements-build.txt"
 
-TARGETS_ALL = {"AceManager", "ListaAceStream", "Installer", "Fix"}
+TARGETS_ALL = {"AceManager", "ListaAceStream", "Installer", "Fix", "AceManagerGUI"}
 RELEASE_STANDALONE_ASSETS = ("Installer.exe",)
 ACE_MANAGER_ZIP_ASSET = "AceManager.zip"
+GUI_ZIP_ASSET = "AceManagerGUI.zip"
 
 TARGET_SPECS = {
     "AceManager": {
@@ -39,6 +40,14 @@ TARGET_SPECS = {
         "icon_path": REPO_ROOT / "icons" / "fix.ico",
         "product_title": "AceManager Fix",
         "windowed": False,
+    },
+    "AceManagerGUI": {
+        "entry_script": REPO_ROOT / "src" / "gui" / "app.py",
+        "output_name": "AceManagerGUI",
+        "icon_path": REPO_ROOT / "icons" / "manager.ico",
+        "product_title": "Ace Manager GUI",
+        "windowed": True,
+        "flet": True,
     },
 }
 

@@ -18,3 +18,10 @@ def test_run_captured_handles_exit():
         raise SystemExit("fallo")
 
     assert service.run_captured(fail) == (False, "[ERROR] fallo")
+
+
+def test_apply_url_splits_domain_and_name(monkeypatch):
+    saved = []
+    monkeypatch.setattr(service, "save_config", lambda *a: saved.append(a) or True)
+    assert service.apply_url("https://host.com/a/b/lista.m3u")
+    assert saved == [("https://host.com/a/b", "lista.m3u")]

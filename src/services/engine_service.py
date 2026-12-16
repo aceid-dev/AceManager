@@ -53,6 +53,26 @@ def open_list() -> bool:
     return lista_acestream.main() == 0
 
 
+KNOWN_LISTS = tuple(fix.LISTS)
+
+
+def apply_url(url: str) -> bool:
+    try:
+        domain, name = fix.split_list_url(url.strip())
+    except ValueError as error:
+        print(f"[AVISO] {error}")
+        return False
+    return save_config(domain, name)
+
+
+def use_list(name: str) -> bool:
+    if not fix.CONFIG_FILE.exists():
+        print(f"[ERROR] No existe {fix.CONFIG_FILE}")
+        return False
+    fix.update_ini_key("lista", name)
+    return True
+
+
 def read_config() -> tuple[str, str]:
     if not fix.CONFIG_FILE.exists():
         return "", ""

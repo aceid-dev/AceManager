@@ -74,6 +74,10 @@
           {
             "path": "AceManager.zip",
             "label": "AceManager.zip"
+          },
+          {
+            "path": "AceManagerGUI.zip",
+            "label": "AceManagerGUI.zip"
           }
         ]
       }

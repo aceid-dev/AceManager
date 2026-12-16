@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -69,3 +70,41 @@ def run_pyinstaller(
         raise RuntimeError(f"No se genero {output_name}.exe")
 
     log(f"   [OK] {output_name}.exe creado con exito")
+
+
+def run_flet_pack(
+    *,
+    python_executable: Path,
+    entry_script: Path,
+    output_name: str,
+    icon_path: Path,
+    product_title: str,
+    app_version: str,
+) -> None:
+    log(f"\\n>> Preparando: {output_name}.exe (flet pack)")
+    # flet pack borra "build" y distpath: se aisla para no tocar el repositorio.
+    work_path = PYI_ROOT / "flet" / output_name
+    dist_path = work_path / "dist"
+    work_path.mkdir(parents=True, exist_ok=True)
+
+    subprocess.run(
+        [
+            str(python_executable), "-m", "flet_cli.cli", "pack", str(entry_script),
+            "--yes",
+            "--name", output_name,
+            "--distpath", str(dist_path),
+            "--icon", str(icon_path),
+            "--product-name", product_title,
+            "--file-version", app_version,
+            "--product-version", app_version,
+            f"--pyinstaller-build-args=--paths={REPO_ROOT}",
+        ],
+        check=True,
+        cwd=work_path,
+    )
+
+    built = dist_path / f"{output_name}.exe"
+    if not built.exists():
+        raise RuntimeError(f"No se genero {output_name}.exe")
+    shutil.copy2(built, REPO_ROOT / built.name)
+    log(f"   [OK] {built.name} creado con exito")
